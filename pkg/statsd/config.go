@@ -80,12 +80,16 @@ func getConsolidatedConfig(jsonRawConf json.RawMessage, env map[string]string, _
 	}
 
 	envConfig := config{}
-	_ = env // TODO: get rid of envconfig and actually use the env parameter...
 	if err := envconfig.Process("", &envConfig, func(key string) (string, bool) {
 		v, ok := env[key]
 		return v, ok
 	}); err != nil {
 		return result, err
+	}
+	// null.String treats empty text as unset. An explicit empty namespace
+	// should clear the prefix inherited from JSON or the default config.
+	if namespace, ok := env["K6_STATSD_NAMESPACE"]; ok && namespace == "" {
+		envConfig.Namespace = null.StringFrom("")
 	}
 	result = result.Apply(envConfig)
 

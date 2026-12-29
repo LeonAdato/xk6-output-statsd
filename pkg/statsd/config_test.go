@@ -65,3 +65,17 @@ func TestConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestEmptyNamespaceOverride(t *testing.T) {
+	t.Parallel()
+
+	raw := json.RawMessage(`{"namespace":"configured."}`)
+	withoutEnv, err := getConsolidatedConfig(raw, nil, "")
+	require.NoError(t, err)
+	require.Equal(t, null.StringFrom("configured."), withoutEnv.Namespace)
+
+	env := map[string]string{"K6_STATSD_NAMESPACE": ""}
+	withEnv, err := getConsolidatedConfig(raw, env, "")
+	require.NoError(t, err)
+	require.Equal(t, null.StringFrom(""), withEnv.Namespace)
+}
